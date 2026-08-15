@@ -1569,7 +1569,7 @@ func (c *ApiController) Login() {
 
 			c.Ctx.Input.SetParam("recordUserId", user.GetId())
 		} else {
-			c.ResponseError(fmt.Sprintf(c.T("auth:Unknown authentication type (not password or provider), form = %s"), util.StructToJson(authForm)))
+			c.ResponseError(unknownAuthenticationTypeMessage(c.GetAcceptLanguage(), &authForm))
 			return
 		}
 	}
@@ -1588,6 +1588,24 @@ func (c *ApiController) Login() {
 
 	c.Data["json"] = resp
 	c.ServeJSON()
+}
+
+func unknownAuthenticationTypeMessage(lang string, authForm *form.AuthForm) string {
+	safeForm := struct {
+		Type         string `json:"type"`
+		SigninMethod string `json:"signinMethod"`
+		Organization string `json:"organization"`
+		Application  string `json:"application"`
+	}{
+		Type:         authForm.Type,
+		SigninMethod: authForm.SigninMethod,
+		Organization: authForm.Organization,
+		Application:  authForm.Application,
+	}
+	return fmt.Sprintf(
+		i18n.Translate(lang, "auth:Unknown authentication type (not password or provider), form = %s"),
+		util.StructToJson(safeForm),
+	)
 }
 
 func (c *ApiController) GetSamlLogin() {
